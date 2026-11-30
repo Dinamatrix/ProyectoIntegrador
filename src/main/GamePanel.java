@@ -7,9 +7,10 @@ import java.awt.Graphics2D;
 import javax.swing.JPanel;
 
 import entity.Player;
+import logic.LevelManager;
 
 /**
- * Panel principal del juego: mantiene el loop de 60 FPS y delega actualización y dibujado.
+ * Panel principal del juego: mantiene el loop de 60 FPS y coordina entidades y lógica.
  */
 public class GamePanel extends JPanel implements Runnable {
 
@@ -26,6 +27,7 @@ public class GamePanel extends JPanel implements Runnable {
 
     private final KeyHandler keyH = new KeyHandler();
     private Thread gameThread;
+    private final LevelManager levelManager;
     private final Player player;
 
     public GamePanel() {
@@ -35,6 +37,7 @@ public class GamePanel extends JPanel implements Runnable {
         this.addKeyListener(keyH);
         this.setFocusable(true);
 
+        this.levelManager = new LevelManager(this);
         this.player = new Player(this, keyH);
     }
 
@@ -64,6 +67,7 @@ public class GamePanel extends JPanel implements Runnable {
     }
 
     public void update() {
+        levelManager.update();
         player.update();
     }
 
@@ -72,6 +76,7 @@ public class GamePanel extends JPanel implements Runnable {
         super.paintComponent(g);
         Graphics2D g2 = (Graphics2D) g;
 
+        levelManager.draw(g2);
         player.draw(g2);
 
         g2.dispose();
@@ -82,4 +87,5 @@ public class GamePanel extends JPanel implements Runnable {
     public int getScreenHeight() { return screenHeight; }
     public int getMaxScreenCol() { return maxScreenCol; }
     public int getMaxScreenRow() { return maxScreenRow; }
+    public LevelManager getLevelManager() { return levelManager; }
 }

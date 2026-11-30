@@ -5,9 +5,9 @@ import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 
 /**
- * Clase base para entidades del juego (se convertirá en abstract en la Etapa 3).
+ * Clase base abstracta para todas las entidades del juego.
  */
-public class Entity {
+public abstract class Entity {
 
     protected int x;
     protected int y;
@@ -25,13 +25,14 @@ public class Entity {
     protected String direction = "down";
     protected int spriteCounter = 0;
     protected int spriteNum = 1;
+
     protected Rectangle solidArea = new Rectangle(0, 0, 48, 48);
+    protected boolean solid = true;
+    protected boolean active = true;
 
-    public void update() {
-    }
+    public abstract void update();
 
-    public void draw(Graphics2D g2) {
-    }
+    public abstract void draw(Graphics2D g2);
 
     public int getX() { return x; }
     public void setX(int x) { this.x = x; }
@@ -43,5 +44,12 @@ public class Entity {
     public void setSpeed(int speed) { this.speed = speed; }
 
     public String getDirection() { return direction; }
+    public void setDirection(String direction) { this.direction = direction; }
+
     public Rectangle getSolidArea() { return solidArea; }
+    public boolean isSolid() { return solid; }
+    public void setSolid(boolean solid) { this.solid = solid; }
+
+    public boolean isActive() { return active; }
+    public void setActive(boolean active) { this.active = active; }
 }
