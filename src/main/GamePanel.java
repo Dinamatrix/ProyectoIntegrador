@@ -7,6 +7,7 @@ import java.awt.Graphics2D;
 import javax.swing.JPanel;
 
 import entity.Player;
+import logic.CollisionChecker;
 import logic.LevelManager;
 
 /**
@@ -28,6 +29,7 @@ public class GamePanel extends JPanel implements Runnable {
     private final KeyHandler keyH = new KeyHandler();
     private Thread gameThread;
     private final LevelManager levelManager;
+    private final CollisionChecker collisionChecker;
     private final Player player;
 
     public GamePanel() {
@@ -38,6 +40,7 @@ public class GamePanel extends JPanel implements Runnable {
         this.setFocusable(true);
 
         this.levelManager = new LevelManager(this);
+        this.collisionChecker = new CollisionChecker(this);
         this.player = new Player(this, keyH);
     }
 
@@ -88,4 +91,5 @@ public class GamePanel extends JPanel implements Runnable {
     public int getMaxScreenCol() { return maxScreenCol; }
     public int getMaxScreenRow() { return maxScreenRow; }
     public LevelManager getLevelManager() { return levelManager; }
+    public CollisionChecker getCollisionChecker() { return collisionChecker; }
 }

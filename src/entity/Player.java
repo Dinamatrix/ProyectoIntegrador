@@ -12,7 +12,7 @@ import main.GamePanel;
 import main.KeyHandler;
 
 /**
- * Rana protagonista con animación en 4 direcciones y límites de pantalla.
+ * Rana protagonista con animación en 4 direcciones y colisión sólida contra basura y bordes.
  */
 public class Player extends Entity {
 
@@ -34,6 +34,8 @@ public class Player extends Entity {
         this.direction = "down";
         this.spriteCounter = 0;
         this.spriteNum = 1;
+        this.solid = true;
+        this.active = true;
     }
 
     public void getPlayerImage() {
@@ -63,31 +65,40 @@ public class Player extends Entity {
     @Override
     public void update() {
         boolean moving = false;
+        String candidateDir = null;
 
         if (keyH.isUpPressed()) {
-            direction = "up";
-            y -= speed;
-            moving = true;
+            candidateDir = "up";
         } else if (keyH.isDownPressed()) {
-            direction = "down";
-            y += speed;
-            moving = true;
+            candidateDir = "down";
         } else if (keyH.isLeftPressed()) {
-            direction = "left";
-            x -= speed;
-            moving = true;
+            candidateDir = "left";
         } else if (keyH.isRightPressed()) {
-            direction = "right";
-            x += speed;
-            moving = true;
+            candidateDir = "right";
         }
 
-        int maxX = gp.getScreenWidth() - gp.getTileSize();
-        int maxY = gp.getScreenHeight() - gp.getTileSize();
-        if (x < 0) x = 0;
-        if (y < 0) y = 0;
-        if (x > maxX) x = maxX;
-        if (y > maxY) y = maxY;
+        if (candidateDir != null) {
+            direction = candidateDir;
+            boolean blocked = false;
+            if (gp.getCollisionChecker() != null && gp.getLevelManager() != null) {
+                blocked = gp.getCollisionChecker().checkTileAndTrashCollision(
+                    this,
+                    direction,
+                    gp.getLevelManager().getTrashPiles()
+                );
+            }
+
+            if (!blocked) {
+                switch (direction) {
+                    case "up" -> y -= speed;
+                    case "down" -> y += speed;
+                    case "left" -> x -= speed;
+                    case "right" -> x += speed;
+                    default -> { }
+                }
+                moving = true;
+            }
+        }
 
         if (moving) {
             spriteCounter++;
