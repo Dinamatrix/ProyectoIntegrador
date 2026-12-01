@@ -8,17 +8,21 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import entity.Bomb;
+import entity.BombDispenser;
 import entity.TrashPile;
 import main.GamePanel;
 
 /**
- * Construye la arena con bloques de basura y marcas doradas óptimas para bombas.
+ * Construye la arena con bloques de basura, marcas doradas y dispensadores de bombas.
  */
 public class LevelManager {
 
     private final GamePanel gp;
     private final List<TrashPile> trashPiles = new ArrayList<>();
     private final List<Point> goldenMarks = new ArrayList<>();
+    private final List<BombDispenser> dispensers = new ArrayList<>();
+    private final List<Bomb> bombs = new ArrayList<>();
 
     public LevelManager(GamePanel gp) {
         this.gp = gp;
@@ -26,11 +30,13 @@ public class LevelManager {
     }
 
     /**
-     * Configura bloques de pilas de basura y puntos dorados sugeridos en el suelo.
+     * Configura bloques de pilas de basura, puntos dorados y dispensadores de bombas.
      */
     public void setupArena() {
         trashPiles.clear();
         goldenMarks.clear();
+        dispensers.clear();
+        bombs.clear();
 
         int[][] trashCoords = {
             {2, 2}, {3, 2}, {2, 3}, {3, 3},
@@ -54,21 +60,46 @@ public class LevelManager {
         for (int[] mark : markTiles) {
             goldenMarks.add(new Point(mark[0] * tileSize, mark[1] * tileSize));
         }
+
+        // Dispensadores en bordes accesibles de la arena
+        int[][] dispenserTiles = {
+            {1, 1}, {14, 1},
+            {1, 10}, {14, 10}
+        };
+
+        for (int[] dPos : dispenserTiles) {
+            BombDispenser disp = new BombDispenser(gp, dPos[0], dPos[1]);
+            dispensers.add(disp);
+            disp.trySpawnBomb(bombs);
+        }
     }
 
     public void update() {
         for (TrashPile pile : trashPiles) {
             pile.update();
         }
+        for (BombDispenser disp : dispensers) {
+            disp.update();
+            disp.trySpawnBomb(bombs);
+        }
+        for (Bomb bomb : bombs) {
+            bomb.update();
+        }
     }
 
     /**
-     * Dibuja el piso de la arena, las marcas doradas en el suelo y las pilas de basura.
+     * Dibuja el piso de la arena, marcas doradas, dispensadores, bombas y pilas de basura.
      */
     public void draw(Graphics2D g2) {
         drawArenaFloor(g2);
         drawGoldenMarks(g2);
 
+        for (BombDispenser disp : dispensers) {
+            disp.draw(g2);
+        }
+        for (Bomb bomb : bombs) {
+            bomb.draw(g2);
+        }
         for (TrashPile pile : trashPiles) {
             pile.draw(g2);
         }
@@ -133,5 +164,13 @@ public class LevelManager {
 
     public List<Point> getGoldenMarks() {
         return Collections.unmodifiableList(goldenMarks);
+    }
+
+    public List<BombDispenser> getDispensers() {
+        return Collections.unmodifiableList(dispensers);
+    }
+
+    public List<Bomb> getBombs() {
+        return bombs;
     }
 }
