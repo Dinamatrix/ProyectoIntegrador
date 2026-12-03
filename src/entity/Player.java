@@ -6,18 +6,21 @@ import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.List;
 import javax.imageio.ImageIO;
 
 import main.GamePanel;
 import main.KeyHandler;
 
 /**
- * Rana protagonista con animación en 4 direcciones y colisión sólida contra basura y bordes.
+ * Rana protagonista con animación en 4 direcciones, colisiones sólidas y manejo de bombas.
  */
 public class Player extends Entity {
 
     private final GamePanel gp;
     private final KeyHandler keyH;
+    private Bomb carriedBomb;
+    private int actionCooldown = 0;
 
     public Player(GamePanel gp, KeyHandler keyH) {
         this.gp = gp;
@@ -36,6 +39,8 @@ public class Player extends Entity {
         this.spriteNum = 1;
         this.solid = true;
         this.active = true;
+        this.carriedBomb = null;
+        this.actionCooldown = 0;
     }
 
     public void getPlayerImage() {
@@ -60,6 +65,103 @@ public class Player extends Entity {
             e.printStackTrace();
             return null;
         }
+    }
+
+    public Bomb getCarriedBomb() {
+        return carriedBomb;
+    }
+
+    public void setCarriedBomb(Bomb carriedBomb) {
+        this.carriedBomb = carriedBomb;
+    }
+
+    public boolean hasCarriedBomb() {
+        return carriedBomb != null && carriedBomb.isActive();
+    }
+
+    private void handleBombAction() {
+        if (actionCooldown > 0) {
+            actionCooldown--;
+            return;
+        }
+
+        if (!keyH.isActionPressed()) {
+            return;
+        }
+
+        if (hasCarriedBomb()) {
+            throwCarriedBomb();
+            actionCooldown = 14;
+        } else {
+            tryPickUpBomb();
+            actionCooldown = 14;
+        }
+    }
+
+    private void tryPickUpBomb() {
+        if (gp.getLevelManager() == null) {
+            return;
+        }
+
+        List<Bomb> bombs = gp.getLevelManager().getBombs();
+        int tileSize = gp.getTileSize();
+        double maxPickupDist = tileSize * 1.25;
+
+        Bomb nearest = null;
+        double bestDist = Double.MAX_VALUE;
+
+        for (Bomb b : bombs) {
+            if (!b.isActive() || b.getState() != Bomb.State.IDLE) {
+                continue;
+            }
+            double dist = Math.hypot(b.getX() - this.x, b.getY() - this.y);
+            if (dist <= maxPickupDist && dist < bestDist) {
+                bestDist = dist;
+                nearest = b;
+            }
+        }
+
+        if (nearest != null) {
+            nearest.pickUp();
+            this.carriedBomb = nearest;
+            updateCarriedBombPosition();
+        }
+    }
+
+    private void throwCarriedBomb() {
+        if (!hasCarriedBomb()) {
+            this.carriedBomb = null;
+            return;
+        }
+
+        int tileSize = gp.getTileSize();
+        int offset = tileSize / 2;
+        int launchX = this.x;
+        int launchY = this.y;
+
+        switch (direction) {
+            case "up" -> launchY -= offset;
+            case "down" -> launchY += offset;
+            case "left" -> launchX -= offset;
+            case "right" -> launchX += offset;
+            default -> { }
+        }
+
+        carriedBomb.setX(launchX);
+        carriedBomb.setY(launchY);
+        carriedBomb.launch(direction, 10.5);
+        this.carriedBomb = null;
+    }
+
+    private void updateCarriedBombPosition() {
+        if (!hasCarriedBomb()) {
+            this.carriedBomb = null;
+            return;
+        }
+
+        int offsetY = -gp.getTileSize() / 3;
+        carriedBomb.setX(this.x);
+        carriedBomb.setY(this.y + offsetY);
     }
 
     @Override
@@ -110,6 +212,9 @@ public class Player extends Entity {
             spriteNum = 1;
             spriteCounter = 0;
         }
+
+        handleBombAction();
+        updateCarriedBombPosition();
     }
 
     @Override
@@ -127,6 +232,10 @@ public class Player extends Entity {
         } else {
             g2.setColor(Color.GREEN);
             g2.fillRect(x, y, gp.getTileSize(), gp.getTileSize());
+        }
+
+        if (hasCarriedBomb()) {
+            carriedBomb.draw(g2);
         }
     }
 }

@@ -6,6 +6,7 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import javax.swing.JPanel;
 
+import entity.Bomb;
 import entity.Player;
 import logic.CollisionChecker;
 import logic.LevelManager;
@@ -72,6 +73,9 @@ public class GamePanel extends JPanel implements Runnable {
     public void update() {
         levelManager.update();
         player.update();
+        if (player.hasCarriedBomb() && player.getCarriedBomb().getState() == Bomb.State.EXPLODING) {
+            player.setCarriedBomb(null);
+        }
     }
 
     @Override
@@ -92,4 +96,5 @@ public class GamePanel extends JPanel implements Runnable {
     public int getMaxScreenRow() { return maxScreenRow; }
     public LevelManager getLevelManager() { return levelManager; }
     public CollisionChecker getCollisionChecker() { return collisionChecker; }
+    public Player getPlayer() { return player; }
 }
