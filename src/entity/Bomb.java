@@ -28,6 +28,9 @@ public class Bomb extends Entity {
     private double throwVelocity = 0.0;
     private final double throwDeceleration = 0.35;
     private int blinkCounter = 0;
+    private boolean explosionApplied = false;
+    private int explosionTimer = 0;
+    private final int explosionDurationFrames = 20;
 
     public Bomb(GamePanel gp, int x, int y) {
         this.gp = gp;
@@ -99,9 +102,30 @@ public class Bomb extends Entity {
         return fuseStarted;
     }
 
+    public boolean isExplosionApplied() {
+        return explosionApplied;
+    }
+
+    public void markExplosionApplied() {
+        this.explosionApplied = true;
+    }
+
+
+    public double getExplosionRadius() {
+        return gp.getTileSize() * 1.8;
+    }
+
     @Override
     public void update() {
         if (!active) {
+            return;
+        }
+
+        if (state == State.EXPLODING) {
+            explosionTimer++;
+            if (explosionTimer >= explosionDurationFrames) {
+                active = false;
+            }
             return;
         }
 
@@ -159,6 +183,22 @@ public class Bomb extends Entity {
         }
 
         int size = gp.getTileSize();
+
+        if (state == State.EXPLODING) {
+            int r = (int) getExplosionRadius();
+            int centerX = x + size / 2;
+            int centerY = y + size / 2;
+            int alpha = Math.max(0, 180 - (explosionTimer * 8));
+
+            g2.setColor(new Color(255, 110, 20, alpha));
+            g2.fillOval(centerX - r, centerY - r, r * 2, r * 2);
+
+            int innerR = r / 2;
+            g2.setColor(new Color(255, 225, 80, Math.min(255, alpha + 40)));
+            g2.fillOval(centerX - innerR, centerY - innerR, innerR * 2, innerR * 2);
+            return;
+        }
+        
         int bombSize = size - 16;
         int bx = x + 8;
         int by = y + 8;
