@@ -112,7 +112,7 @@ public class Bomb extends Entity {
 
 
     public double getExplosionRadius() {
-        return gp.getTileSize() * 1.8;
+        return gp.getTileSize() * 2.3;
     }
 
     @Override
@@ -198,7 +198,7 @@ public class Bomb extends Entity {
             g2.fillOval(centerX - innerR, centerY - innerR, innerR * 2, innerR * 2);
             return;
         }
-        
+
         int bombSize = size - 16;
         int bx = x + 8;
         int by = y + 8;

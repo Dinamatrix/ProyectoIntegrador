@@ -21,6 +21,9 @@ public class Player extends Entity {
     private final KeyHandler keyH;
     private Bomb carriedBomb;
     private int actionCooldown = 0;
+    private final int maxHp = 3;
+    private int hp;
+    private int invincibleFrames = 0;
 
     public Player(GamePanel gp, KeyHandler keyH) {
         this.gp = gp;
@@ -41,6 +44,8 @@ public class Player extends Entity {
         this.active = true;
         this.carriedBomb = null;
         this.actionCooldown = 0;
+        this.hp = maxHp;
+        this.invincibleFrames = 0;
     }
 
     public void getPlayerImage() {
@@ -77,6 +82,26 @@ public class Player extends Entity {
 
     public boolean hasCarriedBomb() {
         return carriedBomb != null && carriedBomb.isActive();
+    }
+
+    public void takeDamage(int amount) {
+        if (invincibleFrames > 0 || hp <= 0) {
+            return;
+        }
+        hp = Math.max(0, hp - amount);
+        invincibleFrames = 60; // 1 segundo a 60 FPS
+    }
+
+    public int getHp() {
+        return hp;
+    }
+
+    public int getMaxHp() {
+        return maxHp;
+    }
+
+    public boolean isDead() {
+        return hp <= 0;
     }
 
     private void handleBombAction() {
@@ -166,6 +191,11 @@ public class Player extends Entity {
 
     @Override
     public void update() {
+
+        if (invincibleFrames > 0) {
+            invincibleFrames--;
+        }
+
         boolean moving = false;
         String candidateDir = null;
 
@@ -219,6 +249,11 @@ public class Player extends Entity {
 
     @Override
     public void draw(Graphics2D g2) {
+
+        if (invincibleFrames > 0 && (invincibleFrames / 5) % 2 == 0) {
+            return;
+        }
+        
         BufferedImage image = switch (direction) {
             case "up" -> (spriteNum == 1) ? up1 : up2;
             case "down" -> (spriteNum == 1) ? down1 : down2;

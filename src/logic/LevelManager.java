@@ -11,6 +11,7 @@ import java.util.List;
 import entity.Bomb;
 import entity.BombDispenser;
 import entity.TrashPile;
+import entity.Player;
 import main.GamePanel;
 
 /**
@@ -75,15 +76,75 @@ public class LevelManager {
     }
 
     public void update() {
+        
         for (TrashPile pile : trashPiles) {
             pile.update();
         }
+
         for (BombDispenser disp : dispensers) {
             disp.update();
             disp.trySpawnBomb(bombs);
         }
+
         for (Bomb bomb : bombs) {
             bomb.update();
+            if (bomb.isActive()
+                    && bomb.getState() == Bomb.State.EXPLODING
+                    && !bomb.isExplosionApplied()) {
+                detonateBomb(bomb);
+                bomb.markExplosionApplied();
+            }
+        }
+
+        bombs.removeIf(b -> !b.isActive());
+    }
+
+    private void detonateBomb(Bomb bomb) {
+        int tileSize = gp.getTileSize();
+        double bombCenterX = bomb.getX() + tileSize / 2.0;
+        double bombCenterY = bomb.getY() + tileSize / 2.0;
+        double radius = bomb.getExplosionRadius();
+
+        // Destruir bloques de basura dentro del radio
+        for (TrashPile pile : trashPiles) {
+            if (!pile.isActive() || pile.isDestroyed()) {
+                continue;
+            }
+
+            double pileCenterX = pile.getX() + tileSize / 2.0;
+            double pileCenterY = pile.getY() + tileSize / 2.0;
+            double dist = Math.hypot(pileCenterX - bombCenterX, pileCenterY - bombCenterY);
+
+            if (dist <= radius) {
+                pile.destroy();
+            }
+        }
+
+        // Detonación en cadena para otras bombas cercanas
+        for (Bomb other : bombs) {
+            if (other == bomb || !other.isActive() || other.getState() == Bomb.State.EXPLODING) {
+                continue;
+            }
+
+            double otherCenterX = other.getX() + tileSize / 2.0;
+            double otherCenterY = other.getY() + tileSize / 2.0;
+            double dist = Math.hypot(otherCenterX - bombCenterX, otherCenterY - bombCenterY);
+
+            if (dist <= radius) {
+                other.triggerExplosion();
+            }
+        }
+
+        // Dañar al jugador si está dentro del radio de la explosión
+        Player player = gp.getPlayer();
+        if (player != null && !player.isDead()) {
+            double playerCenterX = player.getX() + tileSize / 2.0;
+            double playerCenterY = player.getY() + tileSize / 2.0;
+            double distToPlayer = Math.hypot(playerCenterX - bombCenterX, playerCenterY - bombCenterY);
+
+            if (distToPlayer <= radius) {
+                player.takeDamage(1);
+            }
         }
     }
 
@@ -97,11 +158,21 @@ public class LevelManager {
         for (BombDispenser disp : dispensers) {
             disp.draw(g2);
         }
+
         for (Bomb bomb : bombs) {
             bomb.draw(g2);
         }
+
         for (TrashPile pile : trashPiles) {
             pile.draw(g2);
+        }
+
+        for (TrashPile pile : trashPiles) {
+            pile.draw(g2);
+        }
+
+        for (Bomb bomb : bombs) {
+            bomb.draw(g2);
         }
     }
 
