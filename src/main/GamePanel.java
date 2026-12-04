@@ -5,6 +5,7 @@ import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Font;
+import java.awt.FontMetrics;
 import javax.swing.JPanel;
 
 import entity.Bomb;
@@ -33,6 +34,13 @@ public class GamePanel extends JPanel implements Runnable {
     private final LevelManager levelManager;
     private final CollisionChecker collisionChecker;
     private final Player player;
+
+    // Secuencia inicial y temporizador
+    private final double matchDurationSeconds = 90.0; // 01:30 (cambia este valor si quieres otro tiempo)
+    private double remainingTime = matchDurationSeconds;
+    private int introTimer = 0;
+    private final int introHoldFrames = 70; // ~1.15 s detenido en el centro
+    private final int introMoveFrames = 45; // ~0.75 s subiendo al centro arriba
 
     public GamePanel() {
         this.setPreferredSize(new Dimension(screenWidth, screenHeight));
@@ -72,21 +80,37 @@ public class GamePanel extends JPanel implements Runnable {
     }
 
     public void update() {
-        
-        if (player.isDead()) {
+        if (player.isDead() || remainingTime <= 0.0) {
             if (keyH.isEnterPressed()) {
-                levelManager.setupArena();
-                player.setDefaultValues();
+                resetGame();
             }
             return;
         }
-        
+
+        // Mantener el juego pausado durante la animación inicial del temporizador
+        if (isIntroActive()) {
+            introTimer++;
+            return;
+        }
+
+        remainingTime = Math.max(0.0, remainingTime - (1.0 / fps));
+
         levelManager.update();
-        
         player.update();
         if (player.hasCarriedBomb() && player.getCarriedBomb().getState() == Bomb.State.EXPLODING) {
             player.setCarriedBomb(null);
         }
+    }
+
+    private boolean isIntroActive() {
+        return introTimer < introHoldFrames + introMoveFrames;
+    }
+
+    private void resetGame() {
+        levelManager.setupArena();
+        player.setDefaultValues();
+        remainingTime = matchDurationSeconds;
+        introTimer = 0;
     }
 
     @Override
@@ -114,18 +138,72 @@ public class GamePanel extends JPanel implements Runnable {
             g2.fillRoundRect(56 + i * 28, 14, 22, 20, 6, 6);
         }
 
-        if (player.isDead()) {
+        drawTimer(g2);
+
+        if (player.isDead() || remainingTime <= 0.0) {
             g2.setColor(new Color(0, 0, 0, 170));
             g2.fillRect(0, 0, screenWidth, screenHeight);
 
+            String title = player.isDead() ? "GAME OVER" : "TIEMPO AGOTADO";
             g2.setFont(new Font("Pixeled Regular", Font.BOLD, 42));
+            FontMetrics fmTitle = g2.getFontMetrics();
             g2.setColor(new Color(235, 70, 70));
-            g2.drawString("GAME OVER", screenWidth / 2 - 190, screenHeight / 2 - 10);
+            g2.drawString(title, (screenWidth - fmTitle.stringWidth(title)) / 2, screenHeight / 2 - 10);
 
+            String subtitle = "Presiona ENTER para reiniciar";
             g2.setFont(new Font("Pixeled Regular", Font.BOLD, 18));
+            FontMetrics fmSub = g2.getFontMetrics();
             g2.setColor(Color.WHITE);
-            g2.drawString("Presiona ENTER para reiniciar", screenWidth / 2 - 235, screenHeight / 2 + 30);
+            g2.drawString(subtitle, (screenWidth - fmSub.stringWidth(subtitle)) / 2, screenHeight / 2 + 30);
         }
+    }
+
+    private void drawTimer(Graphics2D g2) {
+        double progress;
+        if (introTimer < introHoldFrames) {
+            progress = 0.0;
+        } else if (introTimer < introHoldFrames + introMoveFrames) {
+            double t = (double) (introTimer - introHoldFrames) / introMoveFrames;
+            // Curva suave para arrancar y frenar sin cortes bruscos
+            progress = t * t * (3.0 - 2.0 * t);
+        } else {
+            progress = 1.0;
+        }
+
+        // Oscurecimiento inicial que se desvanece mientras sube el temporizador
+        if (progress < 1.0) {
+            int bgAlpha = (int) Math.round(130 * (1.0 - progress));
+            g2.setColor(new Color(0, 0, 0, bgAlpha));
+            g2.fillRect(0, 0, screenWidth, screenHeight);
+        }
+
+        // Posición vertical (centro -> centro del borde superior) y tamaño de fuente
+        double startY = screenHeight / 2.0;
+        double endY = tileSize / 2.0;
+        double currentY = startY + (endY - startY) * progress;
+        int fontSize = (int) Math.round(56 + (22 - 56) * progress);
+
+        int totalSeconds = (int) Math.ceil(remainingTime);
+        int minutes = totalSeconds / 60;
+        int seconds = totalSeconds % 60;
+        String timeText = String.format("%02d:%02d", minutes, seconds);
+
+        g2.setFont(new Font("Pixeled Regular", Font.BOLD, fontSize));
+        FontMetrics fm = g2.getFontMetrics();
+        int textX = (screenWidth - fm.stringWidth(timeText)) / 2;
+        int textY = (int) Math.round(currentY + (fm.getAscent() - fm.getDescent()) / 2.0);
+
+        // Sombra
+        g2.setColor(new Color(0, 0, 0, 180));
+        g2.drawString(timeText, textX + 2, textY + 2);
+
+        // Color del texto (rojo en los últimos 10 segundos)
+        if (remainingTime <= 10.0 && !isIntroActive()) {
+            g2.setColor(new Color(245, 80, 80));
+        } else {
+            g2.setColor(Color.WHITE);
+        }
+        g2.drawString(timeText, textX, textY);
     }
 
     public int getTileSize() { return tileSize; }
