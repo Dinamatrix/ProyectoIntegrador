@@ -36,7 +36,7 @@ public class GamePanel extends JPanel implements Runnable {
     private final Player player;
 
     // Secuencia inicial y temporizador
-    private final double matchDurationSeconds = 90.0; // 01:30 (cambia este valor si quieres otro tiempo)
+    private final double matchDurationSeconds = 35.0; // 01:30 (cambia este valor si quieres otro tiempo)
     private double remainingTime = matchDurationSeconds;
     private int introTimer = 0;
     private final int introHoldFrames = 70; // ~1.15 s detenido en el centro
@@ -80,7 +80,7 @@ public class GamePanel extends JPanel implements Runnable {
     }
 
     public void update() {
-        if (player.isDead() || remainingTime <= 0.0) {
+    if (player.isDead() || remainingTime <= 0.0 || hasWon()) {
             if (keyH.isEnterPressed()) {
                 resetGame();
             }
@@ -104,6 +104,10 @@ public class GamePanel extends JPanel implements Runnable {
 
     private boolean isIntroActive() {
         return introTimer < introHoldFrames + introMoveFrames;
+    }
+
+    private boolean hasWon() {
+        return !player.isDead() && levelManager.getRemainingTrashCount() == 0;
     }
 
     private void resetGame() {
@@ -140,21 +144,42 @@ public class GamePanel extends JPanel implements Runnable {
 
         drawTimer(g2);
 
-        if (player.isDead() || remainingTime <= 0.0) {
+        if (hasWon()) {
+            g2.setColor(new Color(0, 0, 0, 175));
+            g2.fillRect(0, 0, screenWidth, screenHeight);
+
+            String title = "GANASTE!";
+            g2.setFont(new Font("Pixeled Regular", Font.PLAIN, 28));
+            FontMetrics fmTitle = g2.getFontMetrics();
+            g2.setColor(new Color(245, 196, 48));
+            g2.drawString(title, (screenWidth - fmTitle.stringWidth(title)) / 2, screenHeight / 2 - 30);
+
+            int totalSeconds = (int) Math.ceil(remainingTime);
+            String stats = String.format("Tiempo restante: %02d:%02d", totalSeconds / 60, totalSeconds % 60);
+            g2.setFont(new Font("Pixeled Regular", Font.PLAIN, 12));
+            FontMetrics fmStats = g2.getFontMetrics();
+            g2.setColor(new Color(140, 230, 140));
+            g2.drawString(stats, (screenWidth - fmStats.stringWidth(stats)) / 2, screenHeight / 2 + 12);
+
+            String subtitle = "Presiona ENTER para jugar de nuevo";
+            FontMetrics fmSub = g2.getFontMetrics();
+            g2.setColor(Color.WHITE);
+            g2.drawString(subtitle, (screenWidth - fmSub.stringWidth(subtitle)) / 2, screenHeight / 2 + 52);
+        } else if (player.isDead() || remainingTime <= 0.0) {
             g2.setColor(new Color(0, 0, 0, 170));
             g2.fillRect(0, 0, screenWidth, screenHeight);
 
             String title = player.isDead() ? "GAME OVER" : "TIEMPO AGOTADO";
-            g2.setFont(new Font("Pixeled Regular", Font.BOLD, 42));
+            g2.setFont(new Font("Pixeled Regular", Font.PLAIN, 26));
             FontMetrics fmTitle = g2.getFontMetrics();
             g2.setColor(new Color(235, 70, 70));
             g2.drawString(title, (screenWidth - fmTitle.stringWidth(title)) / 2, screenHeight / 2 - 10);
 
             String subtitle = "Presiona ENTER para reiniciar";
-            g2.setFont(new Font("Pixeled Regular", Font.BOLD, 18));
+            g2.setFont(new Font("Pixeled Regular", Font.PLAIN, 12));
             FontMetrics fmSub = g2.getFontMetrics();
             g2.setColor(Color.WHITE);
-            g2.drawString(subtitle, (screenWidth - fmSub.stringWidth(subtitle)) / 2, screenHeight / 2 + 30);
+            g2.drawString(subtitle, (screenWidth - fmSub.stringWidth(subtitle)) / 2, screenHeight / 2 + 36);
         }
     }
 

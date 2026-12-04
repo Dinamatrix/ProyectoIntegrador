@@ -28,7 +28,7 @@ public class Player extends Entity {
     public Player(GamePanel gp, KeyHandler keyH) {
         this.gp = gp;
         this.keyH = keyH;
-        this.solidArea = new Rectangle(8, 16, 32, 28);
+        this.solidArea = new Rectangle(8, 16, 37, 33);
         setDefaultValues();
         getPlayerImage();
     }
@@ -263,7 +263,7 @@ public class Player extends Entity {
         };
 
         if (image != null) {
-            g2.drawImage(image, x, y, gp.getTileSize(), gp.getTileSize(), null);
+            g2.drawImage(image, x, y, gp.getTileSize()+5, gp.getTileSize()+5, null);
         } else {
             g2.setColor(Color.GREEN);
             g2.fillRect(x, y, gp.getTileSize(), gp.getTileSize());
