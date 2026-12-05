@@ -13,7 +13,6 @@ import main.GamePanel;
 public class TrashPile extends Entity {
 
     private final GamePanel gp;
-    private BufferedImage trashImage;
     private boolean destroyed = false;
 
     public TrashPile(GamePanel gp, int col, int row) {
