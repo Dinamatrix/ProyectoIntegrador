@@ -8,6 +8,8 @@ import java.awt.event.KeyListener;
  */
 public class KeyHandler implements KeyListener {
 
+	// Declara las señales de input del teclado
+
     private boolean upPressed;
     private boolean downPressed;
     private boolean leftPressed;
@@ -19,6 +21,7 @@ public class KeyHandler implements KeyListener {
     public void keyTyped(KeyEvent e) {
     }
 
+    // Guarda qué teclas siguen apretadas para consultarlas desde el loop.
     @Override
     public void keyPressed(KeyEvent e) {
         int code = e.getKeyCode();
@@ -30,6 +33,7 @@ public class KeyHandler implements KeyListener {
         if (code == KeyEvent.VK_ENTER) enterPressed = true;
     }
 
+    // Al soltar una tecla se apaga su marca para detener esa acción.
     @Override
     public void keyReleased(KeyEvent e) {
         int code = e.getKeyCode();
@@ -41,6 +45,7 @@ public class KeyHandler implements KeyListener {
         if (code == KeyEvent.VK_ENTER) enterPressed = false;
     }
 
+    // Estos métodos permiten que el juego consulte el estado de cada tecla.
     public boolean isUpPressed() { return upPressed; }
     public boolean isDownPressed() { return downPressed; }
     public boolean isLeftPressed() { return leftPressed; }

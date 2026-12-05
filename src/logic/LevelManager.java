@@ -19,6 +19,7 @@ import main.GamePanel;
  */
 public class LevelManager {
 
+    // Se instancia GamePanel y se generan listas para almacenar los objetos del nivel.
     private final GamePanel gp;
     private final List<TrashPile> trashPiles = new ArrayList<>();
     private final List<Point> goldenMarks = new ArrayList<>();
@@ -30,9 +31,7 @@ public class LevelManager {
         setupArena();
     }
 
-    /**
-     * Configura bloques de pilas de basura, puntos dorados y dispensadores de bombas.
-     */
+    // Configura bloques de pilas de basura, puntos dorados y dispensadores de bombas.
     public void setupArena() {
         trashPiles.clear();
         goldenMarks.clear();
@@ -75,6 +74,7 @@ public class LevelManager {
         }
     }
 
+    // Actualiza objetos y procesa cada explosión sola una vez.
     public void update() {
         
         for (TrashPile pile : trashPiles) {
@@ -88,9 +88,8 @@ public class LevelManager {
 
         for (Bomb bomb : bombs) {
             bomb.update();
-            if (bomb.isActive()
-                    && bomb.getState() == Bomb.State.EXPLODING
-                    && !bomb.isExplosionApplied()) {
+            // Aplica los efectos una sola vez aunque la animación dure varios frames.
+            if (bomb.isActive() && bomb.getState() == Bomb.State.EXPLODING && !bomb.isExplosionApplied()) {
                 detonateBomb(bomb);
                 bomb.markExplosionApplied();
             }
@@ -99,12 +98,14 @@ public class LevelManager {
         bombs.removeIf(b -> !b.isActive());
     }
 
+    // Aplica el radio de la explosión a basura, bombas cercanas y jugador.
     private void detonateBomb(Bomb bomb) {
         int tileSize = gp.getTileSize();
         double bombCenterX = bomb.getX() + tileSize / 2.0;
         double bombCenterY = bomb.getY() + tileSize / 2.0;
         double radius = bomb.getExplosionRadius();
 
+        // Se compara la distancia entre centros, no solo si las casillas se tocan.
         // Destruir bloques de basura dentro del radio
         for (TrashPile pile : trashPiles) {
             if (!pile.isActive() || pile.isDestroyed()) {
@@ -148,9 +149,7 @@ public class LevelManager {
         }
     }
 
-    /**
-     * Dibuja el piso de la arena, marcas doradas, dispensadores, bombas y pilas de basura.
-     */
+    // Dibuja el piso de la arena, marcas doradas, dispensadores, bombas y pilas de basura.
     public void draw(Graphics2D g2) {
         drawArenaFloor(g2);
         drawGoldenMarks(g2);
@@ -183,6 +182,8 @@ public class LevelManager {
 
         for (int row = 0; row < rows; row++) {
             for (int col = 0; col < cols; col++) {
+                // Alterna tonos para dar textura.
+                // El borde se pinta distinto al piso.
                 boolean isBorder = (row == 0 || row == rows - 1 || col == 0 || col == cols - 1);
                 if (isBorder) {
                     g2.setColor(new Color(62, 72, 88));
@@ -230,6 +231,7 @@ public class LevelManager {
     }
 
     public List<TrashPile> getTrashPiles() {
+        // Evita que quien consulta la lista modifique directamente el escenario.
         return Collections.unmodifiableList(trashPiles);
     }
 

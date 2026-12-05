@@ -8,11 +8,11 @@ import java.awt.Rectangle;
 import main.GamePanel;
 
 /**
- * Entidad bomba con máquina de estados (IDLE, CARRIED, THROWN, EXPLODING),
- * mecha temporizada y desaceleración al lanzarse.
+ * Entidad Bomba.
  */
 public class Bomb extends Entity {
 
+    // El estado define si espera, la carga la rana, va en vuelo o explota.
     public enum State {
         IDLE,
         CARRIED,
@@ -43,10 +43,8 @@ public class Bomb extends Entity {
         int size = gp.getTileSize();
         this.solidArea = new Rectangle(10, 10, size - 20, size - 20);
     }
-
-    /**
-     * Inicia o reinicia la cuenta regresiva de la mecha cuando se recoge o lanza.
-     */
+    
+    // Inicia o reinicia la cuenta regresiva de la mecha cuando se recoge.
     public void startFuseIfNeeded() {
         if (!fuseStarted) {
             fuseStarted = true;
@@ -54,18 +52,14 @@ public class Bomb extends Entity {
         }
     }
 
-    /**
-     * Coloca la bomba en estado CARRIED (cargada por la rana).
-     */
+    // Coloca la bomba en estado CARRIED (cargada por la rana).
     public void pickUp() {
         this.state = State.CARRIED;
         this.throwVelocity = 0.0;
         startFuseIfNeeded();
     }
 
-    /**
-     * Lanza la bomba en la dirección indicada con impulso inicial y desaceleración.
-     */
+    // Lanza la bomba en la dirección indicada con impulso inicial y desacelera.
     public void launch(String launchDirection, double initialSpeed) {
         this.direction = launchDirection;
         this.throwVelocity = initialSpeed;
@@ -73,9 +67,7 @@ public class Bomb extends Entity {
         startFuseIfNeeded();
     }
 
-    /**
-     * Fuerza la transición inmediata a EXPLODING (útil para detonaciones en cadena).
-     */
+    // Fuerza la transición inmediata a EXPLODING si otra explosión la alcanza.
     public void triggerExplosion() {
         this.state = State.EXPLODING;
         this.throwVelocity = 0.0;
@@ -115,6 +107,7 @@ public class Bomb extends Entity {
         return gp.getTileSize() * 2.3;
     }
 
+    // Avanza el vuelo, la mecha y la animación de explosión con el paso del juego.
     @Override
     public void update() {
         if (!active) {
@@ -129,9 +122,11 @@ public class Bomb extends Entity {
             return;
         }
 
+        // El tiempo de mecha avanza usando el mismo ritmo de 60 actualizaciones por segundo.
         double dt = 1.0 / 60.0;
 
         if (state == State.THROWN) {
+            // Redondea el impulso a píxeles enteros y frena la bomba gradualmente.
             int step = (int) Math.round(throwVelocity);
             if (step > 0) {
                 switch (direction) {
@@ -176,6 +171,7 @@ public class Bomb extends Entity {
         }
     }
 
+    // Dibuja la bomba normal o el radio visual mientras explota.
     @Override
     public void draw(Graphics2D g2) {
         if (!active) {
@@ -185,16 +181,18 @@ public class Bomb extends Entity {
         int size = gp.getTileSize();
 
         if (state == State.EXPLODING) {
+
+            // La explosión se dibuja como dos círculos con transparencia decreciente.
             int r = (int) getExplosionRadius();
             int centerX = x + size / 2;
             int centerY = y + size / 2;
-            int alpha = Math.max(0, 180 - (explosionTimer * 8));
+            int fade = Math.max(0, 180 - (explosionTimer * 8));
 
-            g2.setColor(new Color(255, 110, 20, alpha));
+            g2.setColor(new Color(255, 110, 20, fade));
             g2.fillOval(centerX - r, centerY - r, r * 2, r * 2);
 
             int innerR = r / 2;
-            g2.setColor(new Color(255, 225, 80, Math.min(255, alpha + 40)));
+            g2.setColor(new Color(255, 225, 80, Math.min(255, fade + 40)));
             g2.fillOval(centerX - innerR, centerY - innerR, innerR * 2, innerR * 2);
             return;
         }
@@ -204,9 +202,11 @@ public class Bomb extends Entity {
         int by = y + 8;
 
         boolean urgent = fuseStarted && fuseSeconds <= 1.0;
+
+        // Cuando queda poco tiempo, alterna el color para avisar al jugador.
         boolean blinkOn = !urgent || ((blinkCounter / 4) % 2 == 0);
 
-        // Cuerpo circular estilo Bob-omb provisional
+        // Dibuja la bomba.
         g2.setColor(blinkOn ? new Color(36, 40, 48) : new Color(195, 55, 55));
         g2.fillOval(bx, by, bombSize, bombSize);
 

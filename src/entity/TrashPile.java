@@ -27,9 +27,8 @@ public class TrashPile extends Entity {
         this.solidArea = new Rectangle(4, 4, tileSize - 8, tileSize - 8);
     }
 
-    /**
-     * Marca la pila de basura como destruida y desactiva su colisión sólida.
-     */
+    
+    //Marca la pila de basura como destruida y desactiva su colisión sólida.
     public void destroy() {
         this.destroyed = true;
         this.solid = false;
@@ -45,17 +44,15 @@ public class TrashPile extends Entity {
         // Las pilas de basura estáticas no requieren actualización por frame
     }
 
+
     @Override
     public void draw(Graphics2D g2) {
+        // No dibuja las pilas que ya fueron eliminadas.
         if (!active || destroyed) {
             return;
         }
 
         int size = gp.getTileSize();
-        if (trashImage != null) {
-            g2.drawImage(trashImage, x, y, size, size, null);
-            return;
-        }
 
         // Gráfico provisional estilo arcade con Graphics2D
         g2.setColor(new Color(92, 64, 51));

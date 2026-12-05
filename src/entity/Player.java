@@ -13,7 +13,7 @@ import main.GamePanel;
 import main.KeyHandler;
 
 /**
- * Rana protagonista con animación en 4 direcciones, colisiones sólidas y manejo de bombas.
+ * Entidad Jugador Rana.
  */
 public class Player extends Entity {
 
@@ -33,6 +33,7 @@ public class Player extends Entity {
         getPlayerImage();
     }
 
+    // Coloca al jugador en el centro y restaura su estado para una partida nueva.
     public void setDefaultValues() {
         this.x = (gp.getScreenWidth() - gp.getTileSize()) / 2;
         this.y = (gp.getScreenHeight() - gp.getTileSize()) / 2;
@@ -48,6 +49,7 @@ public class Player extends Entity {
         this.invincibleFrames = 0;
     }
 
+    // Asigna cada sprite a la dirección y al cuadro de animación correspondiente.
     public void getPlayerImage() {
         up1 = loadSprite("/res/player/FrogBackside1.png");
         up2 = loadSprite("/res/player/FrogBackside2.png");
@@ -62,6 +64,7 @@ public class Player extends Entity {
     private BufferedImage loadSprite(String path) {
         try (InputStream is = getClass().getResourceAsStream(path)) {
             if (is == null) {
+                // Permite detectar una ruta equivocada sin detener toda la partida.
                 System.err.println("No se encontro el sprite: " + path);
                 return null;
             }
@@ -104,6 +107,7 @@ public class Player extends Entity {
         return hp <= 0;
     }
 
+    // Aplica una pausa corta entre acciones para no repetirlas cada frame.
     private void handleBombAction() {
         if (actionCooldown > 0) {
             actionCooldown--;
@@ -114,6 +118,7 @@ public class Player extends Entity {
             return;
         }
 
+        // El mismo botón sirve para recoger una bomba o lanzar la que ya lleva.
         if (hasCarriedBomb()) {
             throwCarriedBomb();
             actionCooldown = 14;
@@ -123,6 +128,7 @@ public class Player extends Entity {
         }
     }
 
+    // Busca una bomba cercana que esté quieta y todavía disponible.
     private void tryPickUpBomb() {
         if (gp.getLevelManager() == null) {
             return;
@@ -132,6 +138,7 @@ public class Player extends Entity {
         int tileSize = gp.getTileSize();
         double maxPickupDist = tileSize * 1.25;
 
+        // Elige la bomba disponible más cercana dentro del alcance.
         Bomb nearest = null;
         double bestDist = Double.MAX_VALUE;
 
@@ -153,6 +160,7 @@ public class Player extends Entity {
         }
     }
 
+    // Calcula el punto de salida y lanza la bomba en la dirección actual.
     private void throwCarriedBomb() {
         if (!hasCarriedBomb()) {
             this.carriedBomb = null;
@@ -164,6 +172,7 @@ public class Player extends Entity {
         int launchX = this.x;
         int launchY = this.y;
 
+        // La bomba sale hacia donde mira el jugador, desde el borde de su casilla.
         switch (direction) {
             case "up" -> launchY -= offset;
             case "down" -> launchY += offset;
@@ -190,6 +199,7 @@ public class Player extends Entity {
     }
 
     @Override
+    // Lee controles, mueve si no hay obstáculo, anima y atiende la acción de bomba.
     public void update() {
 
         if (invincibleFrames > 0) {
@@ -221,6 +231,7 @@ public class Player extends Entity {
             }
 
             if (!blocked) {
+                // El movimiento solo se aplica si la posición siguiente está libre.
                 switch (direction) {
                     case "up" -> y -= speed;
                     case "down" -> y += speed;
@@ -233,6 +244,7 @@ public class Player extends Entity {
         }
 
         if (moving) {
+            // Alterna los dos sprites cada cierto número de frames.
             spriteCounter++;
             if (spriteCounter > 10) {
                 spriteNum = (spriteNum == 1) ? 2 : 1;
@@ -248,8 +260,10 @@ public class Player extends Entity {
     }
 
     @Override
+    // Dibuja el sprite según dirección/animación y la bomba que pueda cargar.
     public void draw(Graphics2D g2) {
 
+        // Parpadea durante la invulnerabilidad.
         if (invincibleFrames > 0 && (invincibleFrames / 5) % 2 == 0) {
             return;
         }

@@ -9,7 +9,7 @@ import java.util.List;
 import main.GamePanel;
 
 /**
- * Dispensador fijo en la arena que genera una bomba automáticamente cuando no hay una disponible.
+ * Dispensador fijo en la arena: Genera una bomba automáticamente cuando no hay una disponible.
  */
 public class BombDispenser extends Entity {
 
@@ -23,14 +23,12 @@ public class BombDispenser extends Entity {
         this.x = col * tileSize;
         this.y = row * tileSize;
         this.speed = 0;
-        this.solid = true;
+        this.solid = false;
         this.active = true;
         this.solidArea = new Rectangle(4, 4, tileSize - 8, tileSize - 8);
     }
 
-    /**
-     * Genera una nueva bomba en este dispensador si no hay otra activa cerca o en espera.
-     */
+    // Genera una nueva bomba en este dispensador si no hay otra activa cerca o en espera.
     public void trySpawnBomb(List<Bomb> bombs) {
         if (!active || bombs == null) {
             return;
@@ -42,12 +40,14 @@ public class BombDispenser extends Entity {
         }
 
         int tileSize = gp.getTileSize();
+
+        // No crea otra bomba mientras haya una cercana que aún no haya desaparecido.
         for (Bomb b : bombs) {
             if (!b.isActive() || b.getState() == Bomb.State.EXPLODING) {
                 continue;
             }
             double dist = Math.hypot(b.getX() - this.x, b.getY() - this.y);
-            if (dist < tileSize * 1.25) {
+            if (dist < tileSize * 5) {
                 return;
             }
         }
@@ -56,13 +56,16 @@ public class BombDispenser extends Entity {
         respawnCooldown = respawnDelayFrames;
     }
 
+    // El contador también avanza con cada actualización del juego.
     @Override
     public void update() {
+        // Cuenta los frames de espera antes de poder generar otra bomba.
         if (respawnCooldown > 0) {
             respawnCooldown--;
         }
     }
 
+    // Representa el dispensador en su casilla de la arena.
     @Override
     public void draw(Graphics2D g2) {
         if (!active) {

@@ -26,10 +26,14 @@ public abstract class Entity {
     protected int spriteCounter = 0;
     protected int spriteNum = 1;
 
+    // Área de colisión relativa a x/y; puede ser menor que el dibujo.
     protected Rectangle solidArea = new Rectangle(0, 0, 48, 48);
+    
+    // active controla si participa en el juego; solid controla si bloquea movimiento.
     protected boolean solid = true;
     protected boolean active = true;
 
+    // Cada entidad define su propia actualización y forma de dibujarse.
     public abstract void update();
 
     public abstract void draw(Graphics2D g2);
